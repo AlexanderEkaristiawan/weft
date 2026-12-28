@@ -21,6 +21,7 @@ import {
   Files,
   ListPlus,
   ListTree,
+  Loader2,
   MoreHorizontal,
   Network,
   PanelLeft,
@@ -93,6 +94,7 @@ interface WorkspaceSidebarProps {
   pinnedDocIds: readonly DocumentId[];
   onTogglePin: (docId: DocumentId) => void;
   activeDocId: DocumentId | null;
+  loadingDocId?: DocumentId | null;
   projectedTree: ProjectedTree | null;
   selectedNodeId: NodeId | null;
   expandedNodeIds: ReadonlySet<NodeId>;
@@ -196,6 +198,7 @@ export function WorkspaceSidebar({
   pinnedDocIds,
   onTogglePin,
   activeDocId,
+  loadingDocId = null,
   projectedTree,
   selectedNodeId,
   expandedNodeIds,
@@ -493,6 +496,7 @@ export function WorkspaceSidebar({
 
   function renderDocRow(doc: DocumentSummary) {
     const isActive = doc.doc_id === activeDocId;
+    const isLoading = doc.doc_id === loadingDocId;
     const owner = `doc:${doc.doc_id}`;
     const menuOpen = openOwner === owner;
     const unreviewedCount =
@@ -583,6 +587,7 @@ export function WorkspaceSidebar({
           data-doc-id={doc.doc_id}
           data-truncate-host=""
           aria-current={isActive ? "true" : undefined}
+          aria-busy={isLoading ? "true" : undefined}
           aria-keyshortcuts={isMacPlatform() ? "F2 Meta+Backspace" : "F2 Delete"}
           onClick={() => onOpenDocument(doc.doc_id)}
           onPointerDown={(event) =>
@@ -605,7 +610,11 @@ export function WorkspaceSidebar({
             }
           }}
         >
-          <FileText size={16} aria-hidden="true" className="doc-list-icon" />
+          {isLoading ? (
+            <Loader2 size={16} aria-hidden="true" className="doc-list-icon icon-spin" />
+          ) : (
+            <FileText size={16} aria-hidden="true" className="doc-list-icon" />
+          )}
           <span className="doc-list-title-text" data-truncate="">
             {doc.title}
           </span>

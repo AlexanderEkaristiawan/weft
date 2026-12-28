@@ -188,6 +188,7 @@ export function App() {
   );
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const [loadingDocId, setLoadingDocId] = useState<DocumentId | null>(null);
   /**
    * The documents on screen, by id: each once, however many panes show it, so
    * panes on the same document can never disagree about what it says.
@@ -731,6 +732,7 @@ export function App() {
 
   /** Opens a document, then changes the panes once its content is here; `false` if it failed. */
   async function openThen(docId: DocumentId, apply: PaneChange["apply"]): Promise<boolean> {
+    setLoadingDocId(docId);
     try {
       await weftClient.openDocument(docId);
       await refreshWorkspace({ docIds: [docId], apply });
@@ -738,6 +740,8 @@ export function App() {
     } catch (err) {
       reportError(err);
       return false;
+    } finally {
+      setLoadingDocId((current) => (current === docId ? null : current));
     }
   }
 
@@ -1542,6 +1546,7 @@ export function App() {
           }}
           getWindowMenu={getWindowMenu}
           documents={documents}
+          loadingDocId={loadingDocId}
           pinnedDocIds={pinnedDocIds}
           onTogglePin={togglePin}
           activeDocId={activeDocId}
@@ -1656,6 +1661,7 @@ export function App() {
           onDismissError={() => setErrorBanner(null)}
           unsaved={unsavedDocIds}
           documents={documents}
+          loadingDocId={loadingDocId}
           unreadableCount={unreadableCount}
           openedFiles={openedFiles}
           onDismissOpenedFiles={() => setOpenedFiles(null)}
@@ -1671,6 +1677,7 @@ export function App() {
           <LanSyncModal
             onClose={() => setLanSyncOpen(false)}
             documents={documents}
+          loadingDocId={loadingDocId}
             localListenAddr={snapshot?.local_listen_addr ?? null}
             mdnsEnabled={snapshot?.mdns_enabled ?? false}
             onWorkspaceChanged={() => refreshWorkspace()}
