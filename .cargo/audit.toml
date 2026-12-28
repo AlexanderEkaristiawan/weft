@@ -1,0 +1,4 @@
+# Tauri 2's opener and single-instance plugins require zbus 5; this advisory is
+# fixed only in zbus 6. Revisit this exception when compatible plugin releases are available.
+[advisories]
+ignore = ["RUSTSEC-2026-0724"]

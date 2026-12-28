@@ -1661,7 +1661,6 @@ export function App() {
           onDismissError={() => setErrorBanner(null)}
           unsaved={unsavedDocIds}
           documents={documents}
-          loadingDocId={loadingDocId}
           unreadableCount={unreadableCount}
           openedFiles={openedFiles}
           onDismissOpenedFiles={() => setOpenedFiles(null)}
@@ -1677,7 +1676,6 @@ export function App() {
           <LanSyncModal
             onClose={() => setLanSyncOpen(false)}
             documents={documents}
-          loadingDocId={loadingDocId}
             localListenAddr={snapshot?.local_listen_addr ?? null}
             mdnsEnabled={snapshot?.mdns_enabled ?? false}
             onWorkspaceChanged={() => refreshWorkspace()}
