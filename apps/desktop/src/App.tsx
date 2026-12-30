@@ -46,6 +46,8 @@ import { localPresence } from "./live/presence";
 import { useLiveSync } from "./live/useLiveSync";
 import { useRecentDocuments } from "./home/recentDocuments";
 import { splitPinnedDocuments, usePinnedDocuments } from "./pinnedDocuments";
+import { isAppLockEnabled, readAppLockConfig } from "./appLock";
+import { AppLockScreen } from "./components/AppLockScreen";
 import { ZoomIndicator, usePageZoom } from "./components/ZoomIndicator";
 import type { EditorCommandKind } from "./components/sectionMenu";
 import { outlineOrder } from "./find";
@@ -254,6 +256,8 @@ export function App() {
   const [joinOpen, setJoinOpen] = useState(false);
   const updates = useUpdates(preferences.dailyUpdateCheck);
   const [updateOpen, setUpdateOpen] = useState(false);
+  const [appLocked, setAppLocked] = useState(() => isAppLockEnabled());
+  const [appLockRevision, setAppLockRevision] = useState(0);
   /** A live document whose code its giver has replaced. */
   const [expiredCode, setExpiredCode] = useState<{
     docId: DocumentId;
@@ -308,6 +312,28 @@ export function App() {
     }
   }, []);
 
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
+
   useEffect(() => {
     unmountedRef.current = false;
     return () => {
@@ -315,6 +341,28 @@ export function App() {
       cancelReconcile();
     };
   }, [cancelReconcile]);
+
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
 
   useEffect(() => {
     setResolvedTheme(resolveTheme(themePreference));
@@ -326,6 +374,28 @@ export function App() {
     if (themePreference !== "system") return;
     return subscribeToSystemTheme(() => setResolvedTheme(resolveTheme("system")));
   }, [themePreference]);
+
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme;
@@ -363,6 +433,28 @@ export function App() {
   );
 
   // Ctrl/⌘ + = / - / 0 and Ctrl + scroll (also what touchpad pinch sends).
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
+
   useEffect(() => {
     let wheelDelta = 0;
     let wheelResetTimer: number | null = null;
@@ -487,6 +579,28 @@ export function App() {
     [refreshWorkspace]
   );
 
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
+
   useEffect(() => {
     void refreshWorkspace().catch((err) => {
       setErrorBanner(
@@ -503,6 +617,28 @@ export function App() {
 
   // Kept for the next launch. With nothing but the home page open there is
   // nothing to keep, and what was open before that still stands.
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
+
   useEffect(() => {
     if (openDocuments(panes).length > 0) writeStoredPanes(panes);
   }, [panes]);
@@ -581,17 +717,83 @@ export function App() {
   const settingsDialogOpen = settingsOpen && !hasBlockingModal;
   const workspaceInert = hasBlockingModal || settingsDialogOpen;
 
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
+
   useEffect(() => {
     if (hasBlockingModal) {
       setSettingsOpen(false);
     }
   }, [hasBlockingModal]);
 
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
+
   useEffect(() => {
     if (snapshot?.study_mode !== "Review" && tombstoneInspect !== null) {
       setTombstoneInspect(null);
     }
   }, [snapshot?.study_mode, tombstoneInspect]);
+
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
 
   useEffect(() => {
     if (
@@ -621,6 +823,28 @@ export function App() {
       }
     }
   }, [snapshot]);
+
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
 
   useEffect(() => {
     if (isTauriRuntime() || typeof window === "undefined" || !focused.docId || !focusedView) return;
@@ -1097,6 +1321,28 @@ export function App() {
   liveRefreshTreesRef.current = liveSync.refreshTrees;
 
   // Where this user is, for the room.
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
+
   useEffect(() => {
     localPresence.selectSection(focusedPlace.selected);
   }, [activeDocId, focusedPlace.selected]);
@@ -1226,6 +1472,28 @@ export function App() {
     event.preventDefault();
     match[1]();
   };
+  // Auto-lock after configured inactivity timeout when App Lock is enabled.
+  useEffect(() => {
+    if (appLocked) return;
+    const cfg = readAppLockConfig();
+    if (!cfg || cfg.autoLockMinutes <= 0) return;
+
+    const timeoutMs = cfg.autoLockMinutes * 60_000;
+    let timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAppLocked(true), timeoutMs);
+    };
+
+    window.addEventListener("pointerdown", reset, { passive: true });
+    window.addEventListener("keydown", reset, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", reset);
+      window.removeEventListener("keydown", reset);
+    };
+  }, [appLocked, appLockRevision]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => shellKeysRef.current(event);
     window.addEventListener("keydown", onKeyDown);
@@ -1496,6 +1764,8 @@ export function App() {
             studyMode={studyMode}
             onChangeStudyMode={handleChangeStudyMode}
             localProfile={snapshot?.local_profile ?? null}
+            onLockNow={() => setAppLocked(true)}
+            onAppLockChanged={() => setAppLockRevision((n) => n + 1)}
             onUpdateDisplayName={handleSaveProfile}
             localListenAddr={snapshot?.local_listen_addr ?? null}
             onOpenLanSync={handleOpenLanSyncFromSettings}
@@ -1782,6 +2052,7 @@ export function App() {
           />
         )}
       </Presence>
+      {appLocked && <AppLockScreen onUnlock={() => setAppLocked(false)} />}
     </div>
     </WindowDragProvider>
     </ContextMenuProvider>

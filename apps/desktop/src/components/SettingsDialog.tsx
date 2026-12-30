@@ -41,6 +41,13 @@ import { weftClient } from "../api/weftClient";
 import { openLink } from "../links";
 import type { Updates } from "../updates";
 import type { LocalProfile, StudyMode } from "../types/ipc";
+import {
+  disableAppLock,
+  readAppLockConfig,
+  setAppLockPin,
+  setAutoLockMinutes,
+  type AutoLockMinutes,
+} from "../appLock";
 import { searchShortcuts } from "../shortcutList";
 import { useContextMenu } from "./ContextMenu";
 import { usePresence } from "./Presence";
@@ -94,6 +101,7 @@ type RowId =
   | "row-actions"
   | "display-name"
   | "actor-id"
+  | "app-lock"
   | "study-mode"
   | "listen-endpoint"
   | "lan-sync"
@@ -148,6 +156,11 @@ const ROW_META: Record<RowId, RowMeta> = {
   },
   "display-name": { section: "profile", label: "Display name", keywords: "name profile identity collaborators" },
   "actor-id": { section: "profile", label: "Actor ID", keywords: "identity hash device" },
+  "app-lock": {
+    section: "profile",
+    label: "App lock",
+    keywords: "lock pin passcode security timeout idle",
+  },
   "study-mode": {
     section: "review",
     label: "Study mode",
@@ -179,7 +192,10 @@ const SECTION_LAYOUT: Record<
   Exclude<SettingsSectionId, "shortcuts">,
   Array<{ title: string; rows: RowId[] }>
 > = {
-  profile: [{ title: "Profile", rows: ["display-name", "actor-id"] }],
+  profile: [
+    { title: "Profile", rows: ["display-name", "actor-id"] },
+    { title: "Security", rows: ["app-lock"] },
+  ],
   appearance: [
     { title: "General", rows: ["theme", "zoom"] },
     {
@@ -481,6 +497,8 @@ export interface SettingsDialogProps {
   studyMode: StudyMode;
   onChangeStudyMode: (mode: StudyMode) => Promise<void>;
   localProfile: LocalProfile | null;
+  onLockNow?: () => void;
+  onAppLockChanged?: () => void;
   onUpdateDisplayName: (displayName: string) => Promise<void>;
   /** Null until something has been shared. */
   localListenAddr: string | null;
@@ -500,6 +518,8 @@ export function SettingsDialog({
   studyMode,
   onChangeStudyMode,
   localProfile,
+  onLockNow,
+  onAppLockChanged,
   onUpdateDisplayName,
   localListenAddr,
   onOpenLanSync,
@@ -508,6 +528,8 @@ export function SettingsDialog({
 }: SettingsDialogProps) {
   const [section, setSection] = useState<SettingsSectionId>(page.section);
   const [query, setQuery] = useState("");
+  const [lockConfig, setLockConfig] = useState(() => readAppLockConfig());
+  const [pinDraft, setPinDraft] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const shortcutSearchRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -849,6 +871,95 @@ export function SettingsDialog({
             </code>
           </SettingRow>
         ) : null;
+      case "app-lock":
+        return (
+          <SettingRow
+            key={id}
+            id={id}
+            label={meta.label}
+            description={
+              lockConfig
+                ? "Require a PIN when opening Weft or after inactivity"
+                : "Protect Weft on this device with a local PIN"
+            }
+          >
+            {lockConfig ? (
+              <div className="app-lock-settings-controls">
+                <select
+                  className="field-input field-input--compact"
+                  aria-label="Auto-lock timeout"
+                  value={lockConfig.autoLockMinutes}
+                  onChange={(e) => {
+                    const mins = Number(e.target.value) as AutoLockMinutes;
+                    setAutoLockMinutes(mins);
+                    setLockConfig(readAppLockConfig());
+                    onAppLockChanged?.();
+                  }}
+                >
+                  <option value={0}>No auto-lock</option>
+                  <option value={1}>After 1 min</option>
+                  <option value={5}>After 5 min</option>
+                  <option value={15}>After 15 min</option>
+                  <option value={30}>After 30 min</option>
+                </select>
+                {onLockNow && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      onClose();
+                      onLockNow();
+                    }}
+                  >
+                    Lock now
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    disableAppLock();
+                    setLockConfig(null);
+                    onAppLockChanged?.();
+                  }}
+                >
+                  Remove PIN
+                </button>
+              </div>
+            ) : (
+              <form
+                className="app-lock-settings-controls"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = pinDraft.trim();
+                  if (!trimmed) return;
+                  void setAppLockPin(trimmed, 5).then((cfg) => {
+                    setLockConfig(cfg);
+                    setPinDraft("");
+                    onAppLockChanged?.();
+                  });
+                }}
+              >
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  className="field-input field-input--compact"
+                  placeholder="Enter PIN"
+                  aria-label="New PIN"
+                  value={pinDraft}
+                  onChange={(e) => setPinDraft(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  disabled={!pinDraft.trim()}
+                >
+                  Enable
+                </button>
+              </form>
+            )}
+          </SettingRow>
+        );
       case "study-mode":
         return (
           <SettingRow
