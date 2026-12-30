@@ -455,4 +455,14 @@ export type LiveEvent =
       actor_hex: string;
       activity: ActivityKind;
       at_ms: number;
+    }
+  | {
+      type: "chat";
+      doc_id: DocumentId;
+      id: string;
+      peer_id: string;
+      name: string;
+      actor_hex: string;
+      text: string;
+      sent_at_ms: number;
     };

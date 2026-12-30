@@ -368,6 +368,13 @@ export const weftClient = {
     return callCommand("live_reset_invite", { docId }, () => previewMock.liveResetInvite(docId));
   },
 
+  /** Broadcasts an ephemeral chat message to peers in the live room. */
+  liveSendChat(docId: DocumentId, id: string, text: string, sentAtMs: number): Promise<void> {
+    return callCommand("live_send_chat", { docId, id, text, sentAtMs }, () =>
+      previewMock.liveSendChat()
+    );
+  },
+
   /** Reads an invite without connecting to anyone. */
   previewInvite(code: string): Promise<InvitePreview> {
     return callCommand("preview_invite", { code }, () => previewMock.previewInvite(code));

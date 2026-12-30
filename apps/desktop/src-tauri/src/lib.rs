@@ -270,6 +270,7 @@ pub fn run() {
             commands::live_overview,
             commands::live_presence,
             commands::live_update_presence,
+            commands::live_send_chat,
             updates::update_way,
             updates::check_for_update,
             updates::install_update,

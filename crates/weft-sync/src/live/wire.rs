@@ -25,6 +25,7 @@ const KIND_HEADS: u8 = 0x11;
 const KIND_PRESENCE: u8 = 0x20;
 const KIND_ACTIVITY: u8 = 0x21;
 const KIND_MEMBERS: u8 = 0x22;
+const KIND_CHAT: u8 = 0x23;
 const KIND_BYE: u8 = 0x30;
 
 /// Who a peer says it is (`ASM-02`: names are self-asserted) and where to reach it.
@@ -84,6 +85,13 @@ pub(crate) enum Bye {
 
 const BYE_CODE_CHANGED: u8 = 1;
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct WireChat {
+    pub id: String,
+    pub text: String,
+    pub sent_at_ms: u64,
+}
+
 #[derive(Debug, Clone)]
 pub(crate) enum Frame {
     Hello(Hello),
@@ -94,6 +102,7 @@ pub(crate) enum Frame {
     Presence(WirePresence),
     Activity(ActivityKind),
     Members(Vec<PeerCard>),
+    Chat(WireChat),
     Bye(Bye),
 }
 
@@ -120,6 +129,7 @@ impl Frame {
             Frame::Presence(v) => json(KIND_PRESENCE, v),
             Frame::Activity(v) => json(KIND_ACTIVITY, v),
             Frame::Members(v) => json(KIND_MEMBERS, v),
+            Frame::Chat(v) => json(KIND_CHAT, v),
             Frame::Bye(Bye::Stopped) => vec![KIND_BYE],
             Frame::Bye(Bye::CodeChanged) => vec![KIND_BYE, BYE_CODE_CHANGED],
         };
@@ -143,6 +153,7 @@ impl Frame {
             KIND_PRESENCE => Frame::Presence(serde_json::from_slice(payload).map_err(bad)?),
             KIND_ACTIVITY => Frame::Activity(serde_json::from_slice(payload).map_err(bad)?),
             KIND_MEMBERS => Frame::Members(serde_json::from_slice(payload).map_err(bad)?),
+            KIND_CHAT => Frame::Chat(serde_json::from_slice(payload).map_err(bad)?),
             KIND_BYE if payload.first() == Some(&BYE_CODE_CHANGED) => Frame::Bye(Bye::CodeChanged),
             KIND_BYE => Frame::Bye(Bye::Stopped),
             _ => return Err(WeftError::ProtocolError("unknown live frame kind".into())),

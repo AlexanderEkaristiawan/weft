@@ -40,9 +40,21 @@ export interface FollowTarget {
   paneId?: string | null;
 }
 
+export interface LiveChatMessage {
+  id: string;
+  docId: DocumentId;
+  peerId: string;
+  name: string;
+  actorHex: string;
+  text: string;
+  sentAtMs: number;
+  isOwn: boolean;
+}
+
 export interface LiveState {
   rooms: Record<DocumentId, RoomStatus>;
   presence: Record<DocumentId, PeerPresence[]>;
+  chats: Record<DocumentId, LiveChatMessage[]>;
   notices: LiveNotice[];
   following: FollowTarget | null;
 }
@@ -50,7 +62,7 @@ export interface LiveState {
 /** At most this many notices show at once; older ones make way. */
 export const MAX_NOTICES = 4;
 
-const EMPTY: LiveState = { rooms: {}, presence: {}, notices: [], following: null };
+const EMPTY: LiveState = { rooms: {}, presence: {}, chats: {}, notices: [], following: null };
 
 let state: LiveState = EMPTY;
 let nextNoticeId = 1;
@@ -114,10 +126,12 @@ export function applyLiveEvent(event: LiveEvent): void {
       liveStore.set((s) => {
         const rooms = { ...s.rooms };
         const presence = { ...s.presence };
+        const chats = { ...s.chats };
         delete rooms[event.doc_id];
         delete presence[event.doc_id];
+        delete chats[event.doc_id];
         const following = s.following?.docId === event.doc_id ? null : s.following;
-        return { ...s, rooms, presence, following };
+        return { ...s, rooms, presence, chats, following };
       });
       return;
     case "presence":
@@ -131,6 +145,18 @@ export function applyLiveEvent(event: LiveEvent): void {
         actorHex: event.actor_hex,
         activity: event.activity,
         atMs: event.at_ms,
+      });
+      return;
+    case "chat":
+      appendChatMessage({
+        id: event.id,
+        docId: event.doc_id,
+        peerId: event.peer_id,
+        name: event.name,
+        actorHex: event.actor_hex,
+        text: event.text,
+        sentAtMs: event.sent_at_ms,
+        isOwn: false,
       });
       return;
     default:
@@ -182,6 +208,24 @@ export function setFollowing(target: FollowTarget | null): void {
 }
 
 // ---- Selectors -----------------------------------------------------------------------------
+
+export function appendChatMessage(message: LiveChatMessage): void {
+  liveStore.set((s) => {
+    const existing = s.chats[message.docId] ?? [];
+    if (existing.some((m) => m.id === message.id)) return s;
+    return {
+      ...s,
+      chats: {
+        ...s.chats,
+        [message.docId]: [...existing, message],
+      },
+    };
+  });
+}
+
+export function chatsOf(s: LiveState, docId: DocumentId | null): LiveChatMessage[] {
+  return docId ? (s.chats[docId] ?? []) : [];
+}
 
 export function roomOf(s: LiveState, docId: DocumentId | null): RoomStatus | null {
   return docId ? (s.rooms[docId] ?? null) : null;

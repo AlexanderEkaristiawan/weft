@@ -47,6 +47,7 @@ use invite::{secret_from_hex, secret_to_hex};
 pub use invite::{Invite, INVITE_PREFIX};
 use wire::{
     read_frame, read_hello, write_bytes, Bye, CaretRef, Frame, Hello, PeerCard, Welcome,
+    WireChat,
     WirePresence,
 };
 
@@ -221,6 +222,16 @@ pub enum LiveEvent {
         actor_hex: String,
         activity: ActivityKind,
         at_ms: i64,
+    },
+    /// An ephemeral chat message from a peer in the live room.
+    Chat {
+        doc_id: DocumentId,
+        id: String,
+        peer_id: String,
+        name: String,
+        actor_hex: String,
+        text: String,
+        sent_at_ms: u64,
     },
 }
 
@@ -816,6 +827,20 @@ impl<S: LocalStore + 'static> LiveNode<S> {
         if let Some(room) = self.room(doc_id) {
             for link in lock(&room.links).values() {
                 link.send(&Frame::Activity(activity.clone()));
+            }
+        }
+    }
+
+    /// Broadcasts an ephemeral chat message to all connected peers in the room.
+    pub fn send_chat(&self, doc_id: DocumentId, id: String, text: String, sent_at_ms: u64) {
+        if let Some(room) = self.room(doc_id) {
+            let frame = Frame::Chat(WireChat {
+                id,
+                text,
+                sent_at_ms,
+            });
+            for link in lock(&room.links).values() {
+                link.send(&frame);
             }
         }
     }
@@ -1581,6 +1606,18 @@ fn handle_frame<S: LocalStore + 'static>(
             if matches!(activity, ActivityKind::Checkpoint { .. }) {
                 emit_activity(inner, room, &link.card, activity);
             }
+            true
+        }
+        Frame::Chat(chat) => {
+            inner.sink.emit(LiveEvent::Chat {
+                doc_id: room.doc_id,
+                id: chat.id,
+                peer_id: link.card.addr.id.to_string(),
+                name: link.card.name.clone(),
+                actor_hex: link.card.actor_hex.clone(),
+                text: chat.text,
+                sent_at_ms: chat.sent_at_ms,
+            });
             true
         }
         Frame::Members(cards) => {

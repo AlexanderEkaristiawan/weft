@@ -1218,6 +1218,8 @@ export const previewMock = {
 
   async liveUpdatePresence(_docId: DocumentId, _update: PresenceUpdate): Promise<void> {},
 
+  async liveSendChat(): Promise<void> {},
+
   onLiveEvent(callback: (event: LiveEvent) => void): () => void {
     liveListeners.add(callback);
     if (state.liveDemo && liveDemoTimer === null && typeof window !== "undefined") {

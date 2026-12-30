@@ -13,6 +13,7 @@ import { announce } from "../components/LiveAnnouncer";
 import { DRAWER_PANEL, PanelResizer } from "../components/PanelResizer";
 import { Presence } from "../components/Presence";
 import { ReviewDigestPanel, digestCount } from "../components/ReviewDigestPanel";
+import { LiveChatWidget } from "../live/LiveChatWidget";
 import type {
   ClashChoice,
   DiffDigest,
@@ -284,6 +285,7 @@ export function EditorPane({
               )
             }
           </Presence>
+          <LiveChatWidget docId={docId} />
         </div>
       </section>
     </PaneIdProvider>

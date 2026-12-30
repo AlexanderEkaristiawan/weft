@@ -768,6 +768,18 @@ pub fn live_update_presence_impl(state: &AppState, doc_id: DocumentId, update: P
     }
 }
 
+pub fn live_send_chat_impl(
+    state: &AppState,
+    doc_id: DocumentId,
+    id: String,
+    text: String,
+    sent_at_ms: u64,
+) {
+    if let Some(node) = state.live.node() {
+        node.send_chat(doc_id, id, text, sent_at_ms);
+    }
+}
+
 fn atomic_write_export(final_path: &Path, payload: &[u8]) -> io::Result<()> {
     let parent = final_path
         .parent()
@@ -1142,4 +1154,15 @@ pub fn live_update_presence(
     state: State<'_, AppState>,
 ) {
     live_update_presence_impl(&state, doc_id, update);
+}
+
+#[tauri::command]
+pub fn live_send_chat(
+    doc_id: DocumentId,
+    id: String,
+    text: String,
+    sent_at_ms: u64,
+    state: State<'_, AppState>,
+) {
+    live_send_chat_impl(&state, doc_id, id, text, sent_at_ms);
 }
