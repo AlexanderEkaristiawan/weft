@@ -6679,6 +6679,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "weft-mcp"
+version = "0.6.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "uuid",
+ "weft-core",
+]
+
+[[package]]
 name = "weft-sync"
 version = "0.6.0"
 dependencies = [

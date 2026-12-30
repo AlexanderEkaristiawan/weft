@@ -4,6 +4,7 @@ members = [
     "crates/weft-core",
     "crates/weft-sync",
     "crates/weft-eval",
+    "crates/weft-mcp",
     "apps/desktop/src-tauri",
 ]
 exclude = ["spikes/move-tree-spike"]
